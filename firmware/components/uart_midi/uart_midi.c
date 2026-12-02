@@ -19,7 +19,7 @@
 
 static const char *TAG = "trs";
 
-#define MIDI_UART UART_NUM_1    // UART0's pins (D6/D7) through the GPIO matrix; the console is on USB
+#define MIDI_UART UART_NUM_1  // UART0's pins (D6/D7) through the GPIO matrix; the console is on USB
 #if SOC_UART_HP_NUM > 2
 #define MIDI_UART_B UART_NUM_2  // rev D: the Type B receiver (U7), RX only
 #else
