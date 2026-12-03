@@ -362,6 +362,8 @@ static void handle_button(button_event_t ev) {
 }
 
 static void print_status(void) {
+    printf("reset reason: %s\n", ota_reset_reason());
+    usb_midi_trace_report();
     uart_midi_stats_t t;
     uart_midi_get_stats(&t);
     printf("trs: rx %lu bytes (%lu dropped), tx %lu bytes (%lu messages dropped)\n", (unsigned long)t.rx_bytes,
@@ -461,6 +463,7 @@ void app_main(void) {
     // A freshly updated image proves itself before it is kept: radio stack up, settings readable, still running
     // after 10 s. A crash or a failed check before then boots the previous image again.
     ota_confirm_after(10000, healthy);
+    usb_midi_trace_arm();
 #if CONFIG_AIRMIDI_TEST_CRASH
     esp_timer_handle_t t;
     esp_timer_create(&(esp_timer_create_args_t){.callback = crash, .name = "crash"}, &t);
