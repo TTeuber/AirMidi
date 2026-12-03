@@ -19,3 +19,8 @@ void usb_midi_get_stats(usb_midi_stats_t *out);
 
 // Restart into the ROM bootloader, which comes up on USB-Serial-JTAG for esptool (the S3; nothing elsewhere).
 void usb_midi_bootloader(void);
+
+// Bench: a trace of how far the last restart got (RTC memory). Arm it at the end of start-up, so its shutdown handler
+// runs first; report prints it.
+void usb_midi_trace_arm(void);
+void usb_midi_trace_report(void);

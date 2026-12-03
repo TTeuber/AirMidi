@@ -31,8 +31,8 @@ static const char *TAG = "trs";
 
 // Rev D's OUT (docs/midi_receiver_d/brief.md in the design workspace, "TRS Type A and B", firmware rules 1-5).
 #define OUT_TICK_MS 100
-#define OUT_UNPLUG_TICKS 3  // jack_det low this many ticks in a row (sampled with OUT idle): park the lines
-#define OUT_PROBE_TICKS 5   // while parked, look for a receiver this often
+#define OUT_UNPLUG_TICKS 3  // no plug this many ticks in a row (sampled with OUT idle): park the lines
+#define OUT_PROBE_TICKS 5   // while parked, look for a plug this often
 #define OUT_PROBE_US 1000   // both lines high this long before reading jack_det
 
 typedef struct {
@@ -52,6 +52,10 @@ static volatile char in_type;  // last heard on IN
 static volatile bool live;     // lines driven and the UART on the data gate; false = parked (both lines low)
 static volatile bool resend_status;
 static char out_type = 'A';
+// Bench tools (console 'j', 'f'): report jack_det with the lines held high; drive OUT whatever jack_det says.
+static volatile int jack_report;  // ticks left to report
+static volatile bool force_live;
+static uint32_t probes, probe_plugs;
 
 static void rx_task(void *arg) {
     rx_t *r = arg;
@@ -83,7 +87,7 @@ static void rx_task(void *arg) {
 
 // Called from the bus task.
 static void trs_write(void *ctx, const ump_t *u) {
-    if (board()->trs_ab && !live) {  // no receiver in OUT: nothing is driven, so nothing to send
+    if (board()->trs_ab && !live) {  // nothing in OUT: nothing is driven, so nothing to send
         stats.tx_unplugged++;
         resend_status = true;
         return;
@@ -161,13 +165,39 @@ static char wanted_type(void) {
     }
 }
 
-// jack_det is high only with a receiver in OUT and the ring line high. While sending, the ring is low on every 0 bit
-// (Type B) or sags near the threshold (Type A, the source), so it is only read with the UART idle.
+// A plug in OUT, read with the ring line high (lines_high(), or live and idle). The jack's switch joins jack_det to
+// the ring with NO plug in and opens when one goes in, so the ring's high level reaches jack_det only when the jack is
+// empty. With the ring low (parked, or a 0 bit on Type B) jack_det is low whatever is in the jack, so only read it with
+// the UART idle. It cannot tell a receiver from a mono plug: a mono plug in OUT gets the source line shorted through
+// its 33R (about 92 mA, which R3/R4 are rated for).
+static bool plug_in(void) { return !gpio_get_level(board()->jack_det); }
+
 static void out_task(void *arg) {
-    const board_t *b = board();
-    int lows = 0;
+    int empty = 0;
     for (int tick = 0;; tick++) {
         vTaskDelay(pdMS_TO_TICKS(OUT_TICK_MS));
+        if (jack_report > 0) {  // bench: lines high (idle, if live) and jack_det every tick
+            if (!live) lines_high();
+            if (!live || uart_wait_tx_done(MIDI_UART, 0) == ESP_OK)
+                ESP_LOGI(TAG, "jack_det %d: %s (%s)", gpio_get_level(board()->jack_det),
+                         plug_in() ? "plug in" : "no plug", live ? "live" : "lines held high");
+            if (--jack_report == 0 && !live) park();
+            continue;
+        }
+        if (force_live && !live) {
+            lines_high();
+            drive(wanted_type());
+            ESP_LOGI(TAG, "OUT: forced on, Type %c, jack_det ignored", out_type);
+            continue;
+        }
+        if (live && force_live) {
+            if (wanted_type() != out_type && uart_wait_tx_done(MIDI_UART, 0) == ESP_OK) {
+                lines_high();
+                drive(wanted_type());
+                ESP_LOGI(TAG, "OUT: forced, now Type %c", out_type);
+            }
+            continue;
+        }
         if (live) {
             if (wanted_type() != out_type) {  // a type change: through parked, then the probe drives the new type
                 live = false;
@@ -177,21 +207,23 @@ static void out_task(void *arg) {
                 continue;
             }
             if (uart_wait_tx_done(MIDI_UART, 0) != ESP_OK) continue;  // sending: try next tick
-            lows = gpio_get_level(b->jack_det) ? 0 : lows + 1;
-            if (lows >= OUT_UNPLUG_TICKS) {
+            empty = plug_in() ? 0 : empty + 1;
+            if (empty >= OUT_UNPLUG_TICKS) {
                 live = false;
                 park();
-                lows = 0;
-                ESP_LOGI(TAG, "OUT: no receiver (nothing, or a mono plug): lines parked low");
+                empty = 0;
+                ESP_LOGI(TAG, "OUT: unplugged, lines parked low");
             }
         } else if (tick % OUT_PROBE_TICKS == 0) {
             // What was queued before the lines were parked drains to no pin; wait for it rather than cut a byte.
             if (uart_wait_tx_done(MIDI_UART, 0) != ESP_OK) continue;
             lines_high();
             esp_rom_delay_us(OUT_PROBE_US);
-            if (gpio_get_level(b->jack_det)) {
+            probes++;
+            if (plug_in()) {
+                probe_plugs++;
                 drive(wanted_type());
-                ESP_LOGI(TAG, "OUT: receiver plugged in, sending Type %c (%s)", out_type,
+                ESP_LOGI(TAG, "OUT: plug in, sending Type %c (%s)", out_type,
                          out_setting == TRS_TYPE_AUTO ? "auto" : "set");
             } else {
                 park();
@@ -253,8 +285,20 @@ void uart_midi_start(trs_type_t out_type_setting) {
 }
 
 void uart_midi_set_out_type(trs_type_t t) {
-    out_setting = t;  // out_task changes over within a tick if a receiver is in
+    out_setting = t;  // out_task changes over within a tick if a plug is in
     ESP_LOGI(TAG, "OUT type: %s", trs_type_name(t));
+}
+
+void uart_midi_bench(char c) {
+    if (!board()->trs_ab) return;
+    if (c == 'j') {
+        ESP_LOGI(TAG, "jack probes so far: %lu, %lu found a plug", (unsigned long)probes, (unsigned long)probe_plugs);
+        jack_report = 30;  // 3 s
+    }
+    if (c == 'f') {
+        force_live = !force_live;
+        ESP_LOGI(TAG, "OUT force %s", force_live ? "on (jack_det ignored)" : "off (jack_det decides again)");
+    }
 }
 
 void uart_midi_get_stats(uart_midi_stats_t *out) {

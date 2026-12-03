@@ -362,13 +362,15 @@ static void handle_button(button_event_t ev) {
 }
 
 static void print_status(void) {
+    printf("reset reason: %s\n", ota_reset_reason());
+    usb_midi_trace_report();
     uart_midi_stats_t t;
     uart_midi_get_stats(&t);
     printf("trs: rx %lu bytes (%lu dropped), tx %lu bytes (%lu messages dropped)\n", (unsigned long)t.rx_bytes,
            (unsigned long)t.rx_dropped_bytes, (unsigned long)t.tx_bytes, (unsigned long)t.tx_dropped);
     if (t.both_types)
         printf("trs: IN %s%c, OUT Type %c, %s (%lu messages not sent unplugged)\n", t.in_type ? "Type " : "nothing yet",
-               t.in_type ? t.in_type : ' ', t.out_type, t.out_plugged ? "receiver in" : "parked, no receiver",
+               t.in_type ? t.in_type : ' ', t.out_type, t.out_plugged ? "plug in" : "parked, nothing plugged in",
                (unsigned long)t.tx_unplugged);
     for (int i = 0; i < 2; i++) {
         ble_midi_slot_stats_t s;
@@ -461,6 +463,7 @@ void app_main(void) {
     // A freshly updated image proves itself before it is kept: radio stack up, settings readable, still running
     // after 10 s. A crash or a failed check before then boots the previous image again.
     ota_confirm_after(10000, healthy);
+    usb_midi_trace_arm();
 #if CONFIG_AIRMIDI_TEST_CRASH
     esp_timer_handle_t t;
     esp_timer_create(&(esp_timer_create_args_t){.callback = crash, .name = "crash"}, &t);
@@ -510,6 +513,7 @@ void app_main(void) {
         if (c >= '0' && c <= '2') power_set_mode(c - '0');  // power modes, for measuring ('2' needs RESET after)
         if (c == 'B') usb_midi_bootloader();                // S3: restart into the ROM bootloader (flashing over USB)
         if (c == 'E') toggle_espnow();
+        if (c == 'j' || c == 'f') uart_midi_bench(c);  // rev D bench: jack_det report, OUT forced on
         if (c == 't') {  // rev D: OUT's TRS type for this session, auto -> A -> B -> auto (the setting is in the API)
             static trs_type_t t = TRS_TYPE_AUTO;
             t = (trs_type_t)((t + 1) % TRS_TYPE_COUNT);
