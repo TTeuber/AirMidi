@@ -131,12 +131,17 @@ function renderStatus() {
     ["esp-now", s.espnow.on
       ? `channel ${s.espnow.channel}, ${s.espnow.peers.length ? s.espnow.peers.map(esc).join(", ") : "looking"}, lost ${s.espnow.lost}`
       : "off"],
-    ["trs", `in ${s.trs.rx} bytes, out ${s.trs.tx} bytes, dropped ${s.trs.rx_dropped + s.trs.tx_dropped}`],
+    ["trs", `in ${s.trs.rx} bytes, out ${s.trs.tx} bytes, dropped ${s.trs.rx_dropped + s.trs.tx_dropped}${hasTrsTypes(s)
+      ? `; in ${s.trs.in_type ? "type " + s.trs.in_type : "nothing heard yet"}, out type ${s.trs.out_type}${s.trs.out_plugged ? "" : " (nothing plugged in)"}`
+      : ""}`],
     ["midi-ci", s.ci.scanning ? "asking…" : s.ci.device ? `${s.ci.device} (${s.ci.result})` : s.ci.result || "not asked yet"],
     ["heap", `${Math.round(s.heap / 1024)} kb free`],
   ];
   $("#facts").innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
+
+// Boxes with both TRS types (rev D) say which types the jacks use; the others have type A only.
+const hasTrsTypes = (s) => !!(s && s.trs && "out_type" in s.trs);
 
 function fmtUptime(ms) {
   const s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
@@ -494,6 +499,8 @@ function renderSettings() {
   wide($("#w-group"), "group", esc(settings.espnow_group), 0);
   const d = settings.ble_device;
   wide($("#w-bledev"), "ble device", d === "*" ? "any" : d ? esc(d) : "none", 0);
+  $("#trs-row").hidden = $("#trs-note").hidden = !hasTrsTypes(status);
+  document.querySelectorAll("#trs-out a").forEach((a) => a.classList.toggle("on", a.dataset.v === settings.trs_out));
 }
 
 // BLE MIDI devices around (the box scans 5 s when asked); clicking one makes it the device to connect to.
@@ -521,6 +528,8 @@ editable($("#w-bledev"), "ble device", () => settings.ble_device,
   (v) => saveSetting("ble_device", v.trim().toLowerCase() === "any" ? "*" : v.trim()));
 
 $("#t-blenet").onclick = () => saveSetting("ble_in_network", !settings.ble_in_network);
+// Applies at once, no restart.
+document.querySelectorAll("#trs-out a").forEach((a) => (a.onclick = () => saveSetting("trs_out", a.dataset.v)));
 $("#t-espnow").onclick = () => saveSetting("espnow", !settings.espnow);
 editable($("#w-group"), "group", () => settings.espnow_group, (v) => saveSetting("espnow_group", v.trim()));
 
@@ -528,6 +537,7 @@ async function saveSetting(key, value) {
   try {
     const r = await post("/api/settings", { ...settings, [key]: value });
     settings = r.settings;
+    renderSettings();
     $("#settings-msg").textContent = r.restart ? "saved: restarting to apply it" : "saved";
   } catch (e) {
     $("#settings-msg").textContent = e.message;

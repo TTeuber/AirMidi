@@ -43,6 +43,7 @@ class BoxPage extends StatefulWidget {
 class _BoxPageState extends State<BoxPage> {
   Map<String, dynamic>? status, phones;
   List<String> networks = [];
+  String? trsOut; // the trs_out setting (rev D: "auto", "A" or "B"); status says what OUT drives now
   String? error, following;
   bool changing = false; // a mode or settings change is being checked: polls that fail meanwhile are expected
   bool closed = false;
@@ -84,11 +85,23 @@ class _BoxPageState extends State<BoxPage> {
         phones = await api.call('GET', '/api/phones');
         networks = List<String>.from((await api.call('GET', '/api/wifi'))['networks'] ?? []);
       }
+      if ((all || trsOut == null) && _hasTrsTypes(s)) {
+        trsOut = (await api.call('GET', '/api/settings'))['trs_out'] as String?;
+      }
       if (mounted) setState(() => (status = s, error = null));
     } catch (e) {
       if (mounted && following == null && !changing) setState(() => error = '$e');
     }
   }
+
+  // Boxes with both TRS types (rev D) say which types the jacks use; the others have Type A only.
+  static bool _hasTrsTypes(Map<String, dynamic> s) => (s['trs'] as Map?)?.containsKey('out_type') == true;
+
+  // Applies at once, no restart; only the field sent changes.
+  Future<void> _setTrsOut(String t) => _act(() async {
+        await api.call('POST', '/api/settings', {'trs_out': t});
+        trsOut = t;
+      });
 
   Future<void> _act(Future<void> Function() f) async {
     try {
@@ -247,6 +260,29 @@ class _BoxPageState extends State<BoxPage> {
       for (final b in ble)
         _row('ble ${b['state']} · ${(b['interval_ms'] as num).toStringAsFixed(2)} ms · mtu ${b['mtu']}'),
       _web(s, wifi),
+      if (_hasTrsTypes(s)) ..._trs(s['trs'] as Map),
+    ];
+  }
+
+  // TRS MIDI's type: Type A is the standard (most gear), Type B what some makers use. IN finds the type by itself;
+  // auto has OUT follow what IN heard last, so a device that only listens on Type B needs B set.
+  List<Widget> _trs(Map trs) {
+    final inType = trs['in_type'] as String? ?? '';
+    return [
+      const SizedBox(height: 22),
+      _heading('trs midi out'),
+      Row(children: [
+        for (final t in ['auto', 'A', 'B'])
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _cell(t == 'auto' ? 'auto' : 'type $t', trsOut == t, () => _setTrsOut(t), width: 96),
+          ),
+      ]),
+      const SizedBox(height: 6),
+      _row('in ${inType.isEmpty ? 'nothing heard yet' : 'type $inType'} · out type ${trs['out_type']}'
+          '${trs['out_plugged'] == true ? '' : ' · nothing plugged in'}'),
+      _row('auto sends what in heard last (type A until then): set type B for a type B device with no cable back',
+          dim: true),
     ];
   }
 
