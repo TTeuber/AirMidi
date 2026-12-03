@@ -510,6 +510,7 @@ void app_main(void) {
         if (c >= '0' && c <= '2') power_set_mode(c - '0');  // power modes, for measuring ('2' needs RESET after)
         if (c == 'B') usb_midi_bootloader();                // S3: restart into the ROM bootloader (flashing over USB)
         if (c == 'E') toggle_espnow();
+        if (c == 'j' || c == 'f') uart_midi_bench(c);  // rev D bench: jack_det report, OUT forced on
         if (c == 't') {  // rev D: OUT's TRS type for this session, auto -> A -> B -> auto (the setting is in the API)
             static trs_type_t t = TRS_TYPE_AUTO;
             t = (trs_type_t)((t + 1) % TRS_TYPE_COUNT);

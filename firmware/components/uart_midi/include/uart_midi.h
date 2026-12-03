@@ -13,6 +13,8 @@ void uart_midi_start(trs_type_t out_type);
 
 // Change the OUT type setting while running (rev D).
 void uart_midi_set_out_type(trs_type_t out_type);
+// Rev D bench tools from the console: 'j' reports jack_det for 3 s with the lines high, 'f' toggles OUT forced on.
+void uart_midi_bench(char c);
 
 typedef struct {
     uint32_t rx_bytes, rx_dropped_bytes;  // dropped: stray data bytes / undefined statuses (midi1_in)
