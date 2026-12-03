@@ -30,7 +30,9 @@ typedef struct {
     // Rev D, TRS Type A or B (trs_ab): midi_rx is U4 (bytes there mean a Type A cable in IN), midi_rx_b U7 (Type B).
     // midi_tx is unused: each OUT line has a P/N FET pair whose gates share a GPIO, gate low = line high. The UART
     // sends inverted on the tip gate (Type A) or the ring gate (Type B) while the other gate holds its line high as
-    // the source. jack_det reads high with a receiver in OUT and the ring line high (no internal pull).
+    // the source. jack_det (no internal pull) follows OUT's ring line through the jack's switch, which is closed with
+    // NO plug and opens when one goes in (measured on two boards 2026-12-02): with the ring high, high = empty jack,
+    // low = a plug in. Any plug: a receiver and a mono plug look the same.
     bool trs_ab;
     gpio_num_t midi_rx_b;
     gpio_num_t midi_gate_tip;

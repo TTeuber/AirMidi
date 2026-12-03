@@ -368,7 +368,7 @@ static void print_status(void) {
            (unsigned long)t.rx_dropped_bytes, (unsigned long)t.tx_bytes, (unsigned long)t.tx_dropped);
     if (t.both_types)
         printf("trs: IN %s%c, OUT Type %c, %s (%lu messages not sent unplugged)\n", t.in_type ? "Type " : "nothing yet",
-               t.in_type ? t.in_type : ' ', t.out_type, t.out_plugged ? "receiver in" : "parked, no receiver",
+               t.in_type ? t.in_type : ' ', t.out_type, t.out_plugged ? "plug in" : "parked, nothing plugged in",
                (unsigned long)t.tx_unplugged);
     for (int i = 0; i < 2; i++) {
         ble_midi_slot_stats_t s;

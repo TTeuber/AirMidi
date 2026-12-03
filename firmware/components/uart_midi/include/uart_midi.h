@@ -1,6 +1,6 @@
 // TRS MIDI: J3 IN -> UART RX -> midi1_in -> bus (PORT_TRS), and bus -> midi1_out -> UART TX -> J2 OUT.
 // Rev D takes either TRS type on both jacks (board_t.trs_ab): IN listens on both optocouplers, and OUT sends on
-// whichever line the type makes the data line, with nothing driven while no receiver is plugged in.
+// whichever line the type makes the data line, with nothing driven while nothing is plugged into OUT.
 #pragma once
 
 #include <stdbool.h>
@@ -23,8 +23,8 @@ typedef struct {
     bool both_types;
     char in_type;           // 'A' or 'B': the type last heard on IN; 0 before anything arrived
     char out_type;          // 'A' or 'B': the type OUT sends as
-    bool out_plugged;       // a receiver in OUT: the lines are driven (otherwise parked low, messages not sent)
-    uint32_t tx_unplugged;  // messages not sent because no receiver was in OUT
+    bool out_plugged;       // a plug in OUT: the lines are driven (otherwise parked low, messages not sent)
+    uint32_t tx_unplugged;  // messages not sent because nothing was plugged into OUT
 } uart_midi_stats_t;
 
 void uart_midi_get_stats(uart_midi_stats_t *out);
