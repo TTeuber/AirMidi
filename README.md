@@ -103,7 +103,8 @@ synth page drawn from the synth's MIDI-CI control list.
 - Finds the box over Bluetooth or Wi-Fi and sets it up: mode, Wi-Fi networks from the box's own scan, trusted
   phones. Setup goes over a BLE GATT service that carries the same JSON API as the web UI's HTTP.
 - Plays the synth on the box's TRS jacks: pedal-steel strips (each finger bends its own note, one MPE channel per
-  strip), keys, or drum pads; over BLE MIDI, the box's WebSocket, or Android's MIDI service straight to a computer.
+  strip), keys, drum pads, or chord pads (a pad a chord, the voicings your own); over BLE MIDI, the box's WebSocket,
+  or Android's MIDI service straight to a computer.
 - The synth page: envelopes, a cutoff and resonance pad, wave pickers and faders, built from the controls daisy_synth
   ([devices/daisy_synth](devices/daisy_synth)) describes over MIDI-CI.
 
