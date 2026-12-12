@@ -159,6 +159,10 @@ from the report (cutoff 660 Hz, resonance 24, the envelopes), filter / filter en
 in a 1200 x 780 window (it scrolls a little at that size); a click on a fader sent nothing, then four keys = 8
 messages and a pad = 2 out of the box's TRS.
 
+Done 2026-12-08: chord pads (docs/app.md "Chords"), the phone's view on a page of its own (`desktop/chords_page.dart`),
+"chords" in the play page's app bar, on the play page's link and channel. The digit row 1-8 plays the pads (by
+position), except while a voicing is being named. In the widget tests; not yet tried against a box or a port.
+
 Order: the DAW, designed in docs/daw.md (phases A1-A6: arrangement, piano roll, sequencer, files, controllers, hardware).
 A1, the arrangement, done 2026-10-26 (it replaces the D3/D4 tracks page; status in docs/daw.md). A2, the piano roll's editing, A3, the sequencer, A4, files, A5, controllers, and A6, hardware, done 2026-10-27. Next: the "later" list in docs/daw.md (the clip launcher, tempo changes, takes, ...).
 

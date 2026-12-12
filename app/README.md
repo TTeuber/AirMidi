@@ -22,6 +22,8 @@ Shared (`lib/shared`):
 - `synth/`: the MIDI-CI control list (`controls.dart`), sections and widget groups from `paramPath` (`groups.dart`),
   the values kept per box (`state.dart`); `ui/synth_page.dart` with `envelope_editor`, `xy_pad`, `wave_icon`.
 - `play/player.dart`: the strips' sender, one batch in flight at a time. `play/keys.dart`: keyboard and pads logic.
+  `play/chords.dart`: chord pads (voicings, pads, strum, latch, which pad holds which note); `ui/chords_view.dart`
+  draws them for both apps.
 - `ui/strips_page.dart`: raw pointers (`Listener`) and a `CustomPainter`; `ui/theme.dart`: the colours.
 - `debug_drive.dart` + `tool/drive.py`: screenshots, taps and keys through the Dart VM service (debug builds), or
   over localhost in the screenshot build (`tool/shots_main.dart`, a release build: no debug banner, its own settings

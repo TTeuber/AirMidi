@@ -2,13 +2,14 @@
 // bend and mod wheel along the bottom, and above them the synth's controls (a box's MIDI-CI device, sections side by
 // side), so a sound can be changed while it plays. Without a synth (a MIDI port) the piano and pads take the page.
 // The logic is in shared/play/keys.dart; this page draws it and forwards keys and clicks. The strips are a button
-// away (one mouse pointer plays one strip at a time).
+// away (one mouse pointer plays one strip at a time), and so are the chord pads (desktop/chords_page.dart).
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:airmidi/desktop/chords_page.dart';
 import 'package:airmidi/shared/link/link.dart';
 import 'package:airmidi/shared/play/keys.dart';
 import 'package:airmidi/shared/synth/state.dart';
@@ -115,6 +116,14 @@ class _KeysPageState extends State<KeysPage> {
           backgroundColor: cBg,
           actions: [
             if (synth != null) ...synthActions(synth),
+            TextButton(
+              onPressed: () {
+                _allOff();
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => ChordsPage(link: widget.link, channel: keys.channel)));
+              },
+              child: const Text('chords'),
+            ),
             TextButton(
               onPressed: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => StripsPage(link: widget.link, synth: synth))),

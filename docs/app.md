@@ -198,6 +198,22 @@ Status (2026-10-24):
 - Direct to a computer (2026-10-26, "Without a box" above): USB tried end to end (the Mac logged the setup once, the
   note with its bend first, 114 bends of a slide, the note off; back and reopen works). The user played Logic over
   both USB and BLE, both work.
+- Chords (2026-12-08, user: a playing mode from a web prototype of their own): a fourth surface, "chords". Eight pads that
+  each play a whole chord. A voicing is a chord shape kept as semitone offsets from a root (-12..+23); a pad is a
+  root, an octave (1-6) and one voicing, so a shape is made once, used on any root, and editing it changes every pad
+  that uses it. Three views (`shared/ui/chords_view.dart`, logic in `shared/play/chords.dart` with tests): "play"
+  (the pads, a finger a pad; velocity and strum as tiles to drag, an octave shift for all pads, latch), "pads" (tap a
+  pad, give it a root, an octave, a voicing; each change sounds for half a second), "voice" (the voicings: add, name
+  with up to 7 letters, delete all but the last, and a 3 x 12 grid of notes, octaves down the side and scale degrees
+  along the bottom; the bars above it sound the voicing while held). A pad has the colour of its voicing's third
+  (fir major, slate minor, heather none) and draws the voicing as ticks by pitch. Strum sends the notes low to high
+  0-60 ms apart (timers: a link takes no timestamps), and a pad let go half way never sends the rest. Latch keeps
+  one pad sounding until it or another pad is pressed. A pad lets go of the notes it sent, not of what its chord is
+  by then, and a note two held pads share ends with the last of them (`NoteLedger`). Everything ends when the view,
+  the page or the app goes, and when latch or the octave of all pads changes. Plain notes on channel 1 (the MPE zone
+  off first, as the keys). The state is one JSON string in the app's settings (`chords`). In the widget tests; not
+  yet tried on the phone or through a box. Not built: pad banks, sets of pads to save and load, MIDI in, velocity
+  per pad or from the touch, strum direction, inversions, keys and scales, flats in names.
 
 Code lives in `app/` in this repo (the API contract and both ends change together); design notes in `docs/design/`
 per module as for the firmware. UI in the forslike style.
@@ -236,3 +252,4 @@ per module as for the firmware. UI in the forslike style.
 | 2026-10-26 | XY pad for cutoff + resonance, wave icons, a graphics on/off switch; daisy_synth gets a separate filter envelope (CCs 86, 87, 89, 90; v0.2) | user: more widgets to try, and to compare the page with and without them |
 | 2026-10-26 | Desktop app planned (docs/desktop.md): same Flutter app, macOS first, Windows/Linux later; one native MIDI engine on libremidi via ffi; one tracks page with clip and step tracks; the sequencer on the computer, leading the clock by default, following Logic as a second mode | user: no `.local` name to know, the web page's limits as features grow, Windows/Linux someday, clips record live playing from any input |
 | 2026-10-26 | One project, two apps (lib/shared, lib/mobile, lib/desktop); piano keys and drum pads on the phone next to the strips | user: the desktop should not copy the phone's pages; keys and pads as playing surfaces on the phone too |
+| 2026-12-08 | Chord pads as a fourth surface (voicings as shapes, pads as root + octave + voicing), on the phone and the desktop, the same view | user: a playing mode prototyped on the web and liked; the prototype's behaviour kept, its synth and Web MIDI dropped for the app's links |
